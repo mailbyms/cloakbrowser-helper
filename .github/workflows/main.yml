@@ -48,7 +48,5 @@ jobs:
         tags: |
           ${{ secrets.DOCKERHUB_USERNAME }}/cloakbrowser-helper:latest
           ${{ secrets.DOCKERHUB_USERNAME }}/cloakbrowser-helper:${{ env.SHORT_REF }}
-          registry.cn-shenzhen.aliyuncs.com/janeyre/cloakbrowser-helper:latest
-          registry.cn-shenzhen.aliyuncs.com/janeyre/cloakbrowser-helper:${{ env.SHORT_REF }}
         labels: ${{ steps.meta.outputs.labels }}
           
