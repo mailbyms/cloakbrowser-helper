@@ -9,8 +9,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 技术栈
 
 - **运行时**: Node.js + Bash
-- **依赖**: `cloakbrowser`（内置 Playwright + 隐身 Chromium 二进制）
+- **依赖**: `cloakbrowser` 0.6.5（免密钥，内置 Playwright + 免费 Chromium 二进制）
 - **特性**: C++ 源码级指纹伪装，自动通过 Cloudflare 等反机器人检测
+
+## 代码结构
+
+- `fetch_core.js`：共享抓取核心（`fetchOnce` / `fetchPage` / `navigateWithRetry` / `waitForReady`），三种入口共用，改抓取逻辑优先改这里。
+  - 用 `domcontentloaded` 导航（非 `networkidle`）；标题轮询识别中英文质询页；验证后缓冲 5 秒等异步渲染；卡住自动重试（最多 3 次）。
+- `fetch_url.sh` → `fetchPage`；`server.js` → `fetchPage`；`debug_fetch.js` → `navigateWithRetry`（保持浏览器打开）。
+- `install_browser.sh`：走 GitHub 加速镜像下载二进制（国内网络）。
 
 ## 使用
 

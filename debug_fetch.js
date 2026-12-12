@@ -6,8 +6,10 @@
  *  - C++ 源码级指纹伪装，通过所有反机器人检测
  *  - headless: false 弹出真实浏览器窗口
  *  - humanize: true 模拟人类鼠标/键盘/滚动行为
- *  - 自动处理 Cloudflare 等验证
+ *  - 自动处理 Cloudflare 等验证（中英文）
  */
+
+const { navigateWithRetry, DEFAULTS } = require('./fetch_core');
 
 const url = process.argv[2];
 if (!url) {
@@ -26,30 +28,26 @@ if (!url) {
         humanize: true,        // 模拟人类操作行为（鼠标曲线、打字节奏）
     });
 
-    const page = await browser.newPage();
+    try {
+        const page = await browser.newPage();
 
-    console.log(`导航到: ${url}`);
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+        // 导航 + 等待质询验证（中英文）+ 渲染缓冲，带重试
+        const { title, cleared } = await navigateWithRetry(page, url, DEFAULTS, (m) => console.log(m));
 
-    // 等待 Cloudflare 验证（如有）
-    console.log('检查 Cloudflare 验证...');
-    for (let i = 0; i < 15; i++) {
-        await new Promise(r => setTimeout(r, 1000));
-        const title = await page.title();
-        if (!title.includes('moment') && !title.includes('Cloudflare')) break;
+        const html = await page.content();
+
+        console.log(`\n页面标题: ${title}`);
+        console.log(`质询通过: ${cleared}`);
+        console.log(`HTML 长度: ${html.length} 字符`);
+        console.log('\n浏览器保持打开，可手动操作页面');
+        console.log('按 Ctrl+C 关闭浏览器并退出');
+
+        // 保持浏览器打开，等待用户手动关闭
+        await new Promise(() => {});
+    } catch (e) {
+        console.error('错误:', e.message);
+        process.exit(1);
+    } finally {
+        // Ctrl+C 时由 SIGINT 默认行为退出，浏览器随进程关闭
     }
-
-    const title = await page.title();
-    const html = await page.content();
-
-    console.log(`\n页面标题: ${title}`);
-    console.log(`HTML 长度: ${html.length} 字符`);
-    console.log('\n浏览器保持打开，可手动操作页面');
-    console.log('按 Ctrl+C 关闭浏览器并退出');
-
-    // 保持浏览器打开，等待用户手动关闭
-    await new Promise(() => {});
-})().catch(e => {
-    console.error('错误:', e.message);
-    process.exit(1);
-});
+})();

@@ -43,6 +43,8 @@ jobs:
       uses: docker/build-push-action@v6
       with:
         push: true
+        build-args: |
+          CLOAKBROWSER_DOWNLOAD_URL=${{ vars.CLOAKBROWSER_DOWNLOAD_URL }}
         tags: |
           ${{ secrets.DOCKERHUB_USERNAME }}/cloakbrowser-helper:latest
           ${{ secrets.DOCKERHUB_USERNAME }}/cloakbrowser-helper:${{ env.SHORT_REF }}

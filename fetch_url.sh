@@ -9,19 +9,11 @@ if [ -z "$URL" ]; then
     exit 1
 fi
 
-node -e "
-(async () => {
-    const { launch } = await import('cloakbrowser');
-    const browser = await launch({ headless: true });
-    const page = await browser.newPage();
-    await page.goto('${URL}', { waitUntil: 'networkidle', timeout: 30000 });
-    for (let i = 0; i < 15; i++) {
-        await new Promise(r => setTimeout(r, 1000));
-        const t = await page.title();
-        if (!t.includes('moment') && !t.includes('Cloudflare')) break;
-    }
-    console.log(await page.content());
-    await page.close();
-    await browser.close();
-})().catch(e => { console.error(e.message); process.exit(1); });
+# 通过环境变量传 URL，避免特殊字符（?、&、引号）破坏内联脚本
+TARGET_URL="$URL" node -e "
+const { fetchPage } = require('./fetch_core');
+const log = (m) => console.error('[fetch] ' + m);
+fetchPage(process.env.TARGET_URL, log)
+    .then(html => { console.log(html); process.exit(0); })
+    .catch(e => { console.error('错误:', e.message); process.exit(1); });
 "

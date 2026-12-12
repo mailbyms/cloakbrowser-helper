@@ -1,56 +1,12 @@
 const http = require('http');
 const { URL } = require('url');
+const { fetchPage } = require('./fetch_core');
 
 const PORT = process.env.PORT || 3000;
 
 const ts = () => new Date().toLocaleString('sv-SE', { hour12: false });
 const log = (msg) => console.log(`[${ts()}] ${msg}`);
 const logError = (msg) => console.error(`[${ts()}] ${msg}`);
-
-async function fetchPage(targetUrl) {
-    const startTime = Date.now();
-    log(`开始请求: ${targetUrl}`);
-
-    const { launch } = await import('cloakbrowser');
-    log('启动 CloakBrowser...');
-
-    const browser = await launch({ headless: true });
-    log('CloakBrowser 已启动');
-
-    try {
-        const page = await browser.newPage();
-        log('新页面已创建');
-
-        log(`正在导航到: ${targetUrl}`);
-        await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 30000 });
-        log('页面导航完成');
-
-        // 等待 Cloudflare 验证
-        log('检查 Cloudflare 验证...');
-        for (let i = 0; i < 15; i++) {
-            await new Promise(r => setTimeout(r, 1000));
-            const title = await page.title();
-            log(`第 ${i + 1} 次检查, 标题: ${title}`);
-            if (!title.includes('moment') && !title.includes('Cloudflare')) break;
-        }
-
-        const title = await page.title();
-        const html = await page.content();
-        const elapsed = Date.now() - startTime;
-
-        log('获取完成');
-        log(`  标题: ${title}`);
-        log(`  HTML 长度: ${html.length} 字符`);
-        log(`  耗时: ${elapsed}ms`);
-
-        await page.close();
-        log('页面已关闭');
-        return html;
-    } finally {
-        await browser.close();
-        log('浏览器已关闭');
-    }
-}
 
 const server = http.createServer(async (req, res) => {
     const reqStart = Date.now();
@@ -75,7 +31,7 @@ const server = http.createServer(async (req, res) => {
 
     try {
         log(`开始处理: ${targetUrl}`);
-        const html = await fetchPage(targetUrl);
+        const html = await fetchPage(targetUrl, log);
         const elapsed = Date.now() - reqStart;
         log(`响应完成, 总耗时: ${elapsed}ms, 返回 ${html.length} 字符`);
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
